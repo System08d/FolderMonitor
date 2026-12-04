@@ -41,7 +41,7 @@ public class ChartScreen extends JPanel {
         title.setForeground(Theme.ACCENT);
         JLabel what = new JLabel(folders.size() == 1 ? folders.get(0).toString()
                 : "Сравнение папок: " + folders.size());
-        what.setFont(Theme.FONT_SMALL);
+        what.setFont(Theme.FONT_SUBTITLE);
         what.setForeground(Theme.TEXT_DIM);
         JPanel header = new JPanel();
         header.setOpaque(false);

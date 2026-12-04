@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package foldermonitor;
 
 /**
@@ -15,6 +11,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.Rectangle2D;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonModel;
 import javax.swing.JButton;
@@ -22,6 +19,10 @@ import javax.swing.JButton;
 // Плоская кнопка с тонкой рамкой. Все кнопки приложения создаём через неё,
 // тогда стиль кнопок меняется в одном месте (финальный вид — этап 7).
 public class ThemedButton extends JButton {
+
+    // false: текст по центру высоты строки шрифта (как у всех кнопок);
+    // true: по центру высоты ЗАГЛАВНОЙ буквы. У крупных кнопок так текст выглядит по центру, а не приподнятым.
+    private boolean opticalCentering;
 
     public ThemedButton(String text) {
         super(text);
@@ -34,6 +35,11 @@ public class ThemedButton extends JButton {
         setRolloverEnabled(true);   // чтобы кнопка знала, что над ней курсор
         setBorder(BorderFactory.createEmptyBorder(7, 18, 7, 18));   // отступы вокруг текста
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
+
+    public void setOpticalCentering(boolean value) {
+        this.opticalCentering = value;
+        repaint();
     }
 
     @Override
@@ -76,6 +82,10 @@ public class ThemedButton extends JButton {
                 FontMetrics fm = g2.getFontMetrics();
                 int x = (getWidth() - fm.stringWidth(label)) / 2;
                 int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+                if (opticalCentering) {
+                    Rectangle2D caps = getFont().createGlyphVector(g2.getFontRenderContext(), "Н").getVisualBounds();
+                    y = (int) Math.round((getHeight() - caps.getHeight()) / 2 - caps.getY());
+                }
                 g2.setColor(text);
                 g2.drawString(label, x, y);
             }

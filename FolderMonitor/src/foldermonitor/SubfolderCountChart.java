@@ -33,7 +33,12 @@ public class SubfolderCountChart extends DonutChartBase {
     }
 
     @Override
-    protected String centerText(double total) {
+    protected String centerNumber(double total) {
         return Fmt.count((long) total);
+    }
+
+    @Override
+    protected String centerUnit() {
+        return "файлов";
     }
 }

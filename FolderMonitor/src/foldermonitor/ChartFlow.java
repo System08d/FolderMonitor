@@ -12,7 +12,6 @@ public class ChartFlow {
     private final AppController controller;
 
     private List<Path> folders = List.of();
-    private ChartView chart;                  // последний выбранный график
     private ChartPeriod period = ChartPeriod.all();     // по умолчанию — всё время
 
     public ChartFlow(ScreenHost host, AppController controller) {
@@ -42,13 +41,12 @@ public class ChartFlow {
 
     private void showOptions() {
         List<ChartView> available = ChartRegistry.forFolderCount(folders.size());
-        host.setScreen(Screen.OPTIONS, new OptionsScreen(folders, available, chart, period,
-                this::showChart, this::showFolderSelect));
+        host.setScreen(Screen.OPTIONS, new OptionsScreen(folders, available, period,
+                controller.getDataProvider(), this::showChart, this::showFolderSelect));
         host.show(Screen.OPTIONS);
     }
 
     private void showChart(ChartView selected, ChartPeriod selectedPeriod) {
-        chart = selected;
         period = selectedPeriod;
         host.setScreen(Screen.CHART, new ChartScreen(selected, folders, selectedPeriod,
                 controller.getDataProvider(), ChartRegistry.forFolderCount(folders.size()),

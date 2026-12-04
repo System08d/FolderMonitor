@@ -41,6 +41,7 @@ public final class Theme {
     public static final Font FONT_NORMAL = new Font(MONO, Font.PLAIN, 13);   // обычный текст, кнопки
     public static final Font FONT_BOLD   = new Font(MONO, Font.BOLD, 13);
     public static final Font FONT_TITLE  = new Font(MONO, Font.BOLD, 14);    // заголовки панелей
+    public static final Font FONT_SUBTITLE = new Font(MONO, Font.PLAIN, 15); // строка под заголовком экрана (путь папки)
     public static final Font FONT_BIG    = new Font(MONO, Font.BOLD, 22);    // крупные числа на карточках
 
     // НОВОЕ: тёмная тема FlatLaf в цветах приложения. Вызывать один раз в начале main,

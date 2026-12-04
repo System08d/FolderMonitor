@@ -4,8 +4,7 @@ import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.geom.Ellipse2D;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +13,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.DateAxis;
 import org.jfree.chart.axis.NumberAxis;
@@ -98,7 +98,9 @@ public class GrowthSpeedChart implements ChartView {
             bar.setBorder(new EmptyBorder(6, 8, 6, 8));
             bar.add(unitButton);
             bar.add(note);
-            add(bar, BorderLayout.NORTH);
+            if (!ChartStyle.isCompact()) {
+                add(bar, BorderLayout.NORTH);      // в миниатюре кнопки единицы и пояснения нет
+            }
             rebuild();
         }
 
@@ -132,19 +134,20 @@ public class GrowthSpeedChart implements ChartView {
             ChartStyle.styleLegend(chart);
             XYPlot plot = chart.getXYPlot();
 
-            DecimalFormat number = new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(RU));
+            NumberFormat number = Fmt.gbFormat(true);     // скорость бывает отрицательной: знак всегда
             XYLineAndShapeRenderer line = new XYLineAndShapeRenderer(true,
                     growth.size() <= MAX_POINTS_WITH_MARKERS);
             line.setSeriesPaint(0, Theme.ACCENT_DIM);          // дневной прирост: тоньше и тише
-            line.setSeriesStroke(0, new BasicStroke(1.2f));
+            line.setSeriesStroke(0, new BasicStroke(1.6f));
             line.setSeriesPaint(1, Theme.ACCENT);              // среднее: основная линия
-            line.setSeriesStroke(1, new BasicStroke(2.4f));
+            line.setSeriesStroke(1, new BasicStroke(2.8f));
             line.setSeriesShapesVisible(1, false);             // точки только у дневной линии
             for (int i = 0; i < 2; i++) {
                 line.setSeriesShape(i, new Ellipse2D.Double(-2.5, -2.5, 5, 5));
                 line.setSeriesToolTipGenerator(i, new StandardXYToolTipGenerator(
                         "{0}, {1}: {2} " + unit, new SimpleDateFormat("yyyy-MM-dd"), number));
             }
+            ChartStyle.wideLegendLine(line);
             plot.setRenderer(line);
 
             // нулевая линия: выше неё размер растёт, ниже убывает
@@ -161,7 +164,9 @@ public class GrowthSpeedChart implements ChartView {
             x.setUpperMargin(0.04);
             x.setStandardTickUnits(ChartStyle.dateTickUnits());
 
-            return ChartStyle.panel(chart);
+            ChartPanel panel = ChartStyle.panel(chart);
+            ChartHover.attach(panel, "dd.MM.yyyy", number, " " + unit);   // точки по дням: время не нужно
+            return panel;
         }
 
         private static Day day(GrowthMath.DayValue v) {

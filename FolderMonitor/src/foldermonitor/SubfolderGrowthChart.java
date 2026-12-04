@@ -1,7 +1,5 @@
 package foldermonitor;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -9,13 +7,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.text.NumberFormat;
+import java.awt.Color;
 import javax.swing.JComponent;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.JFreeChart;
+import org.jfree.chart.axis.AxisLocation;
 import org.jfree.chart.axis.NumberAxis;
+import org.jfree.chart.labels.ItemLabelAnchor;
+import org.jfree.chart.labels.ItemLabelPosition;
 import org.jfree.chart.plot.CategoryPlot;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.renderer.category.BarRenderer;
+import org.jfree.chart.ui.TextAnchor;
 import org.jfree.data.category.DefaultCategoryDataset;
 
 // График 4.1: рейтинг подпапок по приросту за период. Горизонтальные столбики, сверху тот,
@@ -82,20 +86,39 @@ public class SubfolderGrowthChart implements ChartView {
         ChartStyle.apply(chart);
         CategoryPlot plot = chart.getCategoryPlot();
 
+        // Красный только у настоящей убыли; знак "-" стоит и в подписи (формат из Fmt)
         final List<GrowthMath.NamedValue> items = ranking;
         BarRenderer renderer = ChartStyle.barRenderer(
                 i -> items.get(i).value() >= 0 ? Theme.ACCENT : Theme.WARN);
-        DecimalFormat signed = new DecimalFormat("+0.0;-0.0", DecimalFormatSymbols.getInstance(RU));
-        ChartStyle.barLabels(renderer, signed, " ГБ");
+        ChartStyle.barLabels(renderer, Fmt.gbFormat(true), " ГБ");
+        // В горизонтальном графике подпись по умолчанию оказывается НАД столбиком. Ставим её у конца
+        // столбика: справа у положительного, слева у отрицательного.
+        renderer.setSeriesPositiveItemLabelPosition(0,
+                new ItemLabelPosition(ItemLabelAnchor.OUTSIDE3, TextAnchor.CENTER_LEFT));
+        renderer.setSeriesNegativeItemLabelPosition(0,
+                new ItemLabelPosition(ItemLabelAnchor.OUTSIDE9, TextAnchor.CENTER_RIGHT));
         plot.setRenderer(renderer);
+        plot.setRangeAxisLocation(AxisLocation.BOTTOM_OR_LEFT);   // шкала внизу, как у обычных графиков
 
         NumberAxis y = (NumberAxis) plot.getRangeAxis();
         y.setStandardTickUnits(NumberAxis.createStandardTickUnits(RU));
         y.setLabel("Прирост, ГБ");
+        y.setUpperMargin(0.12);      // место справа под подпись самого длинного столбика
+        y.setLowerMargin(0.12);      // и слева под подпись отрицательного
+
+        // подсказка при наведении: полное имя подпапки и точный прирост (знак "+"/"-" и формат как в подписи)
+        NumberFormat tipFormat = Fmt.gbFormat(true);
+        List<ChartHoverItems.Tip> tips = new ArrayList<>();
+        for (GrowthMath.NamedValue v : items) {
+            Color color = v.value() >= 0 ? Theme.ACCENT : Theme.WARN;
+            tips.add(new ChartHoverItems.Tip(v.name(), tipFormat.format(v.value()) + " ГБ", "", color));
+        }
+        org.jfree.chart.ChartPanel panel = ChartStyle.panel(chart);
+        ChartHoverItems.attachBars(panel, tips);
 
         return ChartStyle.withCaption("Прирост с " + DATE_TIME.format(from) + " по "
                 + DATE_TIME.format(to) + ". Подпапка, которой нет в измерении, считается как 0.",
-                ChartStyle.panel(chart));
+                panel);
     }
 
     // Подпапки одного прохода (строки с тем же временем, что у строки самой папки): имя → размер в ГБ

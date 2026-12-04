@@ -4,12 +4,14 @@ import java.awt.BasicStroke;
 import java.awt.geom.Ellipse2D;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.swing.JComponent;
 import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.DateAxis;
 import org.jfree.chart.axis.NumberAxis;
@@ -40,6 +42,11 @@ public abstract class MultiLineChartBase implements ChartView {
     protected abstract Double referenceValue();
 
     protected abstract double minAxisSpan();
+
+    // Формат числа в подсказке: по умолчанию одна цифра после запятой (проценты); размер переопределяет
+    protected NumberFormat valueFormat() {
+        return new DecimalFormat("0.0#", DecimalFormatSymbols.getInstance(RU));
+    }
 
     @Override
     public boolean forSeveralFolders() {
@@ -82,14 +89,15 @@ public abstract class MultiLineChartBase implements ChartView {
         XYPlot plot = chart.getXYPlot();
 
         XYLineAndShapeRenderer line = new XYLineAndShapeRenderer(true, maxPoints <= MAX_POINTS_WITH_MARKERS);
-        DecimalFormat number = new DecimalFormat("0.0", DecimalFormatSymbols.getInstance(RU));
+        NumberFormat number = valueFormat();
         for (int s = 0; s < dataset.getSeriesCount(); s++) {
             line.setSeriesPaint(s, ChartStyle.sliceColor(folderIndexOfSeries.get(s)));
-            line.setSeriesStroke(s, new BasicStroke(1.8f));
+            line.setSeriesStroke(s, new BasicStroke(2.2f));
             line.setSeriesShape(s, new Ellipse2D.Double(-2.5, -2.5, 5, 5));
             line.setSeriesToolTipGenerator(s, new StandardXYToolTipGenerator(
                     "{0}, {1}: {2}" + unitText(), new SimpleDateFormat("yyyy-MM-dd HH:mm"), number));
         }
+        ChartStyle.wideLegendLine(line);
         plot.setRenderer(line);
 
         if (referenceValue() != null) {
@@ -107,6 +115,8 @@ public abstract class MultiLineChartBase implements ChartView {
         x.setUpperMargin(0.04);
         x.setStandardTickUnits(ChartStyle.dateTickUnits());
 
-        return ChartStyle.panel(chart);
+        ChartPanel panel = ChartStyle.panel(chart);
+        ChartHover.attach(panel, "dd.MM.yyyy HH:mm", valueFormat(), unitText());
+        return panel;
     }
 }

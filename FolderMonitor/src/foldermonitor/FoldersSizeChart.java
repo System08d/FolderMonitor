@@ -1,7 +1,9 @@
 package foldermonitor;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import java.awt.Color;
+import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.swing.JComponent;
@@ -18,6 +20,7 @@ import org.jfree.data.category.DefaultCategoryDataset;
 public class FoldersSizeChart implements ChartView {
 
     private static final Locale RU = Locale.forLanguageTag("ru");
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     @Override
     public String title() {
@@ -38,16 +41,25 @@ public class FoldersSizeChart implements ChartView {
     public JComponent create(List<FolderHistory> histories, ChartPeriod period) {
         List<String> labels = ChartStyle.shortNames(FolderLabels.of(histories));
 
+        List<String> fullNames = FolderLabels.of(histories);     // в подсказке имена целиком, без сокращений
+        List<ChartHoverItems.Tip> tips = new ArrayList<>();
+        NumberFormat tipFormat = Fmt.gbFormat(false);
+
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
         boolean anyData = false;
         for (int i = 0; i < histories.size(); i++) {
             List<Measurement> rows = histories.get(i).root(period);
             double gb = 0;
+            String when = "нет измерений в периоде";
             if (!rows.isEmpty()) {
-                gb = Fmt.gbValue(rows.get(rows.size() - 1).sizeBytes());
+                Measurement last = rows.get(rows.size() - 1);
+                gb = Fmt.gbValue(last.sizeBytes());
+                when = "на " + WHEN.format(last.time());
                 anyData = true;
             }
             dataset.addValue(gb, "Размер, ГБ", labels.get(i));
+            Color color = ChartStyle.sliceColor(i);
+            tips.add(new ChartHoverItems.Tip(fullNames.get(i), tipFormat.format(gb) + " ГБ", when, color));
         }
         if (!anyData) {
             return ChartStyle.message("За выбранный период нет измерений ни у одной папки");
@@ -60,13 +72,15 @@ public class FoldersSizeChart implements ChartView {
 
         // цвет папки: по её номеру в выборе, одинаковый на всех графиках группы 5
         BarRenderer renderer = ChartStyle.barRenderer(ChartStyle::sliceColor);
-        ChartStyle.barLabels(renderer, new DecimalFormat("0.0", DecimalFormatSymbols.getInstance(RU)), " ГБ");
+        ChartStyle.barLabels(renderer, Fmt.gbFormat(false), " ГБ");
         plot.setRenderer(renderer);
 
         NumberAxis y = (NumberAxis) plot.getRangeAxis();
         y.setStandardTickUnits(NumberAxis.createStandardTickUnits(RU));
         y.setLabel("ГБ");
 
-        return ChartStyle.withCaption("Размер на последнее измерение в периоде", ChartStyle.panel(chart));
+        org.jfree.chart.ChartPanel panel = ChartStyle.panel(chart);
+        ChartHoverItems.attachBars(panel, tips);
+        return ChartStyle.withCaption("Размер на последнее измерение в периоде", panel);
     }
 }

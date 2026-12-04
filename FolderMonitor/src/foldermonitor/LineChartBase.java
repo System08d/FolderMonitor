@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import javax.swing.JComponent;
 import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.DateAxis;
 import org.jfree.chart.axis.NumberAxis;
@@ -122,12 +123,16 @@ public abstract class LineChartBase implements ChartView {
         x.setUpperMargin(0.04);
         x.setStandardTickUnits(ChartStyle.dateTickUnits());
 
-        return ChartStyle.panel(chart);
+        ChartPanel panel = ChartStyle.panel(chart);
+        ChartHover.attach(panel, "dd.MM.yyyy HH:mm", valueFormat(), unitText());
+        return panel;
     }
 
-    // Число в подсказке: целое с пробелами между разрядами или одна цифра после запятой
+    // Число в подсказке: целое с пробелами между разрядами (файлы, папки) или размер по общему правилу ГБ
     private NumberFormat valueFormat() {
-        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(RU);
-        return new DecimalFormat(wholeNumbers() ? "#,##0" : "0.0", symbols);
+        if (wholeNumbers()) {
+            return new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(RU));
+        }
+        return Fmt.gbFormat(false);
     }
 }

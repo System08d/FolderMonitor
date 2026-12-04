@@ -18,7 +18,7 @@ public class Main {
 
     // true = быстрые интервалы для проверки; false = боевые значения.
     // ПЕРЕД СБОРКОЙ .jar ДЛЯ ПОСТОЯННОЙ РАБОТЫ ПОСТАВЬ false!
-    private static final boolean TEST_MODE = true;
+    private static final boolean TEST_MODE = false;
 
     private static final Duration CHECK_PERIOD =
             TEST_MODE ? Duration.ofSeconds(10) : Duration.ofMinutes(5);

@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.function.ToDoubleFunction;
 import javax.swing.JComponent;
 import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.DateAxis;
 import org.jfree.chart.axis.NumberAxis;
@@ -81,11 +82,12 @@ public class GrowthIndexChart implements ChartView {
         for (int i = 0; i < dataset.getSeriesCount(); i++) {
             boolean isSize = "Размер".equals(dataset.getSeriesKey(i).toString());
             line.setSeriesPaint(i, isSize ? Theme.ACCENT : Theme.VALUE);
-            line.setSeriesStroke(i, new BasicStroke(1.8f));
+            line.setSeriesStroke(i, new BasicStroke(2.2f));
             line.setSeriesShape(i, new Ellipse2D.Double(-2.5, -2.5, 5, 5));
             line.setSeriesToolTipGenerator(i, new StandardXYToolTipGenerator(
                     "{0}, {1}: {2} %", new SimpleDateFormat("yyyy-MM-dd HH:mm"), percent));
         }
+        ChartStyle.wideLegendLine(line);
         plot.setRenderer(line);
 
         // пунктир на 100%: «столько было в начале периода»
@@ -102,7 +104,9 @@ public class GrowthIndexChart implements ChartView {
         x.setUpperMargin(0.04);
         x.setStandardTickUnits(ChartStyle.dateTickUnits());
 
-        return ChartStyle.panel(chart);
+        ChartPanel panel = ChartStyle.panel(chart);
+        ChartHover.attach(panel, "dd.MM.yyyy HH:mm", new DecimalFormat("0.0#", DecimalFormatSymbols.getInstance(RU)), " %");
+        return panel;
     }
 
     // Ряд в процентах от базы. Точки до первого ненулевого значения пропускаем (индекс там не определён).

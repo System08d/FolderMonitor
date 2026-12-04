@@ -30,7 +30,7 @@ public class FolderSelectScreen extends JPanel {
         setBackground(Theme.BG);
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JLabel title = new JLabel("ЭКРАН 1 · ВЫБОР ПАПКИ");
+        JLabel title = new JLabel("ВЫБЕРИТЕ ПАПКУ");
         title.setFont(Theme.FONT_TITLE);
         title.setForeground(Theme.ACCENT);
 

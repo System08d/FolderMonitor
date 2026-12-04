@@ -4,6 +4,9 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Color;
+import java.awt.Font;
 import java.awt.FlowLayout;
 import java.awt.event.HierarchyEvent;
 import java.io.IOException;
@@ -16,6 +19,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
+import javax.swing.Icon;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
@@ -154,11 +158,18 @@ public class MainScreen extends JPanel {
         options.add(autoStartBox);
 
         // ---------- кнопка "Показать графики" ----------
+        // Кнопка стоит в центре своей ячейки, поэтому тянется на всю высоту ряда: её верх и низ
+        // совпадают с рамкой панели "Работа в фоне". Ширину и шрифт задаём явно.
         ThemedButton chartsButton = new ThemedButton("Показать графики");
+        chartsButton.setFont(Theme.FONT_BOLD.deriveFont(Font.BOLD, 18f));
+        chartsButton.setOpticalCentering(true);   // текст по центру высоты букв, а не строки
+        chartsButton.setPreferredSize(new Dimension(220, chartsButton.getPreferredSize().height));
         chartsButton.addActionListener(e -> onShowCharts.run());
-        JPanel buttonCell = new JPanel(new BorderLayout());   // чтобы кнопка не растянулась на всю высоту
+        JPanel buttonCell = new JPanel(new BorderLayout());
+        // верх кнопки на уровне линии рамки (а не заголовка) панели "Работа в фоне"
+        buttonCell.setBorder(BorderFactory.createEmptyBorder(HudBorder.frameTopOffset(), 0, 0, 0));
         buttonCell.setOpaque(false);
-        buttonCell.add(chartsButton, BorderLayout.SOUTH);
+        buttonCell.add(chartsButton, BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new BorderLayout(12, 0));
         bottom.setOpaque(false);
@@ -295,6 +306,7 @@ public class MainScreen extends JPanel {
         private final JLabel path = new JLabel();
         private final JLabel size = new JLabel();
         private final JLabel status = new JLabel();
+        private final StatusBar statusBar = new StatusBar(status);
 
         FolderRenderer() {
             super(new BorderLayout(0, 2));
@@ -302,6 +314,8 @@ public class MainScreen extends JPanel {
             path.setFont(Theme.FONT_BOLD);
             size.setFont(Theme.FONT_BOLD);
             status.setFont(Theme.FONT_SMALL);
+            status.setIcon(statusBar);             // вертикальная черта слева от текста статуса
+            status.setIconTextGap(8);              // зазор между чертой и текстом
 
             JPanel head = new JPanel(new BorderLayout(12, 0));
             head.setOpaque(false);
@@ -350,6 +364,12 @@ public class MainScreen extends JPanel {
             setBackground(selected ? Theme.PANEL_PRESSED : Theme.PANEL);
             path.setForeground(selected ? Theme.ACCENT : Theme.TEXT);
             size.setForeground(!hasSize ? Theme.TEXT_DIM : (selected ? Theme.ACCENT : Theme.VALUE));
+            statusBar.color = switch (s.state()) {
+                case ERROR -> Theme.WARN;            // красная: ошибка, папка недоступна
+                case SCANNING -> Theme.VALUE;        // жёлто-зелёная: идёт сбор
+                case STOPPED -> Theme.TEXT_DIM;      // серая: остановлено
+                case WAITING -> Theme.ACCENT;        // зелёная: работает
+            };
             status.setForeground(switch (s.state()) {
                 case ERROR -> Theme.WARN;
                 case SCANNING -> Theme.VALUE;
@@ -357,6 +377,33 @@ public class MainScreen extends JPanel {
                 case WAITING -> Theme.ACCENT_DIM;
             });
             return this;
+        }
+    }
+
+    // Тонкая вертикальная черта высотой в строку текста. Её цвет меняет рендерер перед отрисовкой.
+    private static final class StatusBar implements Icon {
+        private static final int WIDTH = 3;
+        private final JLabel owner;
+        Color color = Theme.TEXT_DIM;
+
+        StatusBar(JLabel owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            g.setColor(color);
+            g.fillRect(x, y, WIDTH, getIconHeight());
+        }
+
+        @Override
+        public int getIconWidth() {
+            return WIDTH;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return owner.getFontMetrics(owner.getFont()).getHeight();   // по высоте строки текста
         }
     }
 }

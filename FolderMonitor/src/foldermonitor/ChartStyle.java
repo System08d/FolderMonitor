@@ -6,16 +6,19 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Paint;
 import java.awt.Stroke;
+import java.awt.geom.Line2D;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
+import java.util.function.Supplier;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+import org.jfree.chart.renderer.AbstractRenderer;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.axis.Axis;
@@ -30,14 +33,79 @@ import org.jfree.chart.plot.ValueMarker;
 import org.jfree.chart.plot.XYPlot;
 import org.jfree.chart.renderer.category.BarRenderer;
 import org.jfree.chart.renderer.category.StandardBarPainter;
+import org.jfree.chart.renderer.xy.XYLineAndShapeRenderer;
 import org.jfree.chart.title.LegendTitle;
 import org.jfree.chart.ui.RectangleEdge;
+import org.jfree.chart.ui.RectangleInsets;
 
 // Единый тёмный стиль всех графиков JFreeChart. Цвета и шрифты берутся из Theme.
 // Любой новый график после создания JFreeChart вызывает apply(chart) и panel(chart).
 public final class ChartStyle {
 
     private ChartStyle() { }
+
+    // ---------- режим миниатюры ----------
+
+    // true только на время построения миниатюры (buildCompact). Пока он включён, графики не добавляют
+    // подсказки, легенду, поясняющие строки и кнопки, а panel() убирает подписи осей. Всё строится в потоке
+    // окна по одному графику за раз, поэтому обычного статического флага достаточно.
+    private static boolean compactMode;
+
+    public static boolean isCompact() {
+        return compactMode;
+    }
+
+    // Строит график функцией builder в режиме миниатюры. Результат "прозрачен" для мыши (события получает
+    // карточка под ним). Если график вернул сообщение вместо диаграммы (нет данных), возвращает null.
+    public static JComponent buildCompact(Supplier<JComponent> builder) {
+        JComponent result;
+        compactMode = true;
+        try {
+            result = builder.get();
+        } finally {
+            compactMode = false;            // даже при ошибке, иначе следующий обычный график тоже будет мелким
+        }
+        if (result == null || isMessage(result)) {
+            return null;
+        }
+        return new MousePassThrough(result);
+    }
+
+    // Контейнер, который не принимает мышь: все события достаются тому, кто под ним (карточке)
+    private static final class MousePassThrough extends JPanel {
+        MousePassThrough(JComponent content) {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(content, BorderLayout.CENTER);
+        }
+
+        @Override
+        public boolean contains(int x, int y) {
+            return false;
+        }
+    }
+
+    // Упрощение для миниатюры: без легенды, подсказок и осей (сетка остаётся: по ней видно масштаб)
+    private static void simplify(JFreeChart chart, ChartPanel panel) {
+        chart.removeLegend();
+        panel.setDisplayToolTips(false);
+        Plot plot = chart.getPlot();
+        plot.setInsets(new RectangleInsets(4, 4, 4, 4));
+        if (plot instanceof XYPlot xy) {
+            xy.setAxisOffset(RectangleInsets.ZERO_INSETS);
+            xy.getDomainAxis().setVisible(false);
+            xy.getRangeAxis().setVisible(false);
+        } else if (plot instanceof CategoryPlot cp) {
+            cp.setAxisOffset(RectangleInsets.ZERO_INSETS);
+            cp.getDomainAxis().setVisible(false);
+            cp.getRangeAxis().setVisible(false);
+            if (cp.getRenderer() instanceof AbstractRenderer r) {
+                for (int s = 0; s < cp.getDataset().getRowCount(); s++) {
+                    r.setSeriesItemLabelsVisible(s, false);      // подписи значений у столбцов
+                }
+            }
+        }
+    }
 
     // Тёмный фон, тонкая сетка, моноширинные шрифты
     public static void apply(JFreeChart chart) {
@@ -67,9 +135,14 @@ public final class ChartStyle {
         }
     }
 
+    // Подпись оси ("ГБ", "файлов", "% от начала периода"): крупнее и ярче, чем числа вдоль оси
+    private static final Font AXIS_LABEL_FONT = Theme.FONT_BOLD.deriveFont(14f);
+    // Текст легенды над графиком
+    private static final Font LEGEND_FONT = Theme.FONT_NORMAL.deriveFont(15f);
+
     private static void styleAxis(Axis axis) {
-        axis.setLabelFont(Theme.FONT_SMALL);
-        axis.setLabelPaint(Theme.TEXT_DIM);
+        axis.setLabelFont(AXIS_LABEL_FONT);
+        axis.setLabelPaint(Theme.TEXT);
         axis.setTickLabelFont(Theme.FONT_SMALL);
         axis.setTickLabelPaint(Theme.TEXT_DIM);
         axis.setAxisLinePaint(Theme.BORDER);
@@ -120,6 +193,9 @@ public final class ChartStyle {
         panel.setMinimumDrawHeight(10);
         panel.setMaximumDrawWidth(Integer.MAX_VALUE);
         panel.setMaximumDrawHeight(Integer.MAX_VALUE);
+        if (compactMode) {
+            simplify(chart, panel);
+        }
         return panel;
     }
 
@@ -136,8 +212,14 @@ public final class ChartStyle {
         }
         legend.setPosition(RectangleEdge.TOP);
         legend.setBackgroundPaint(Theme.BG);
-        legend.setItemFont(Theme.FONT_NORMAL);
+        legend.setItemFont(LEGEND_FONT);
         legend.setItemPaint(Theme.TEXT);
+    }
+
+    // Длинный цветной образец линии в легенде (по умолчанию он короткий, около 8 px). Образец рисуется
+    // тем же штрихом, что и сама линия, поэтому толщину задаёт толщина линии на графике.
+    public static void wideLegendLine(XYLineAndShapeRenderer renderer) {
+        renderer.setLegendLine(new Line2D.Double(-14, 0, 14, 0));
     }
 
     // Пунктирная горизонтальная линия на заданном значении оси (100% у индекса, 0 у скорости)
@@ -175,6 +257,9 @@ public final class ChartStyle {
 
     // Тонкая строка пояснения над графиком («Данные на …», «Прирост с … по …»)
     public static JPanel withCaption(String text, JComponent content) {
+        if (compactMode) {
+            return wrap(content);       // в миниатюре поясняющей строки нет
+        }
         JLabel caption = new JLabel(text, SwingConstants.LEFT);
         caption.setFont(Theme.FONT_SMALL);
         caption.setForeground(Theme.TEXT_DIM);
@@ -182,6 +267,13 @@ public final class ChartStyle {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(Theme.BG);
         panel.add(caption, BorderLayout.NORTH);
+        panel.add(content, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private static JPanel wrap(JComponent content) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Theme.BG);
         panel.add(content, BorderLayout.CENTER);
         return panel;
     }
@@ -222,6 +314,10 @@ public final class ChartStyle {
         new Color(0xC77B4A)           // медный
     };
 
+    public static int sliceColorCount() {
+        return SLICE_COLORS.length;
+    }
+
     public static Color sliceColor(int index) {
         return SLICE_COLORS[index % SLICE_COLORS.length];
     }
@@ -236,6 +332,14 @@ public final class ChartStyle {
         JLabel label = new JLabel(text, SwingConstants.CENTER);
         label.setFont(new Font(Theme.FONT_NORMAL.getName(), Font.PLAIN, Theme.FONT_NORMAL.getSize()));
         label.setForeground(Theme.TEXT_DIM);
+        label.putClientProperty(MESSAGE_MARK, Boolean.TRUE);     // чтобы отличить сообщение от графика
         return label;
+    }
+
+    private static final String MESSAGE_MARK = "foldermonitor.message";
+
+    // true, если компонент создан методом message(): вместо графика показано сообщение ("нет данных")
+    public static boolean isMessage(java.awt.Component component) {
+        return component instanceof JComponent c && Boolean.TRUE.equals(c.getClientProperty(MESSAGE_MARK));
     }
 }

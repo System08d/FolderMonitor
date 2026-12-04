@@ -35,6 +35,12 @@ public class FileTypesChart extends DonutChartBase {
         }
     }
 
+    // Цвета типов фиксированы: изображения и видео всегда одного цвета
+    @Override
+    protected List<String> colorOrder(Measurement root, List<Measurement> subfolders) {
+        return List.of("Изображения", "Видео");
+    }
+
     @Override
     protected String unitText() {
         return " файлов";
@@ -46,7 +52,12 @@ public class FileTypesChart extends DonutChartBase {
     }
 
     @Override
-    protected String centerText(double total) {
+    protected String centerNumber(double total) {
         return Fmt.count((long) total);
+    }
+
+    @Override
+    protected String centerUnit() {
+        return "файлов";
     }
 }

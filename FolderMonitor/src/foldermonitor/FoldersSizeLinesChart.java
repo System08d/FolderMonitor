@@ -1,5 +1,6 @@
 package foldermonitor;
 
+import java.text.NumberFormat;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
@@ -42,6 +43,11 @@ public class FoldersSizeLinesChart extends MultiLineChartBase {
     @Override
     protected Double referenceValue() {
         return null;
+    }
+
+    @Override
+    protected NumberFormat valueFormat() {
+        return Fmt.gbFormat(false);
     }
 
     @Override

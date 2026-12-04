@@ -33,7 +33,12 @@ public class SubfolderSizeChart extends DonutChartBase {
     }
 
     @Override
-    protected String centerText(double total) {
-        return Fmt.gbText(total);
+    protected String centerNumber(double total) {
+        return Fmt.gbDigits(total);
+    }
+
+    @Override
+    protected String centerUnit() {
+        return "ГБ";
     }
 }
